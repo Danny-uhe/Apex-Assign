@@ -9,6 +9,7 @@ import {
   verifyRefreshToken,
 } from "../utils/jwt.js";
 import { createPersonalTaskSchema } from "../modules/personal-tasks/personal-task.validation.js";
+import { taskReviewSchema } from "../modules/tasks/task.validation.js";
 import { updateProfileSchema } from "../modules/users/users.validation.js";
 
 test("stripHtml removes XSS scripts, event handlers, and null bytes", () => {
@@ -108,6 +109,24 @@ test("updateProfileSchema strips unknown email key and rejects non-http avatar U
 
   assert.throws(() =>
     updateProfileSchema.parse({ avatar: "javascript:alert(1)" })
+  );
+});
+
+test("task reviews require feedback for requested changes", () => {
+  assert.equal(
+    taskReviewSchema.safeParse({ decision: "approved" }).success,
+    true
+  );
+  assert.equal(
+    taskReviewSchema.safeParse({ decision: "changes_requested" }).success,
+    false
+  );
+  assert.equal(
+    taskReviewSchema.safeParse({
+      decision: "changes_requested",
+      feedback: "Please attach the final report.",
+    }).success,
+    true
   );
 });
 

@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect } from 'react';
-import { Users, FolderOpen, CheckSquare, TrendingUp, Mail, Crown, Loader2, Search, Trash2, Send, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Users, FolderOpen, CheckSquare, TrendingUp, Mail, Crown, Loader2, Search, Trash2, Send, X, ArrowUpRight, ClipboardList, UserCog, ClipboardCheck } from 'lucide-react';
 import AppLayout from '@/layout/AppLayout';
 import { useAuthStore } from '@/store/authStore';
 import api from '@/lib/axios';
@@ -107,8 +108,8 @@ export default function OrganisationPage() {
         {/* Header */}
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <div>
-            <h1 className='text-xl font-bold text-white sm:text-2xl'>Organisation</h1>
-            <p className='mt-0.5 text-sm text-zinc-400'>Manage members and organisation settings</p>
+            <h1 className='text-xl font-bold text-white sm:text-2xl'>Admin workspace</h1>
+            <p className='mt-0.5 text-sm text-zinc-400'>Manage your team, projects, and task approvals</p>
           </div>
           {isAdmin && (
             <button
@@ -142,6 +143,55 @@ export default function OrganisationPage() {
                 </div>
               ))}
             </div>
+
+            <section aria-labelledby='admin-actions-title' className='space-y-3'>
+              <h2 id='admin-actions-title' className='text-base font-semibold text-white'>Workspace management</h2>
+              <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
+                {[
+                  {
+                    to: '/members',
+                    icon: UserCog,
+                    title: 'Members & roles',
+                    description: 'Invite teammates and manage access.',
+                  },
+                  {
+                    to: '/dashboard',
+                    icon: FolderOpen,
+                    title: 'Projects',
+                    description: 'Create projects and manage project teams.',
+                  },
+                  {
+                    to: '/tasks',
+                    icon: ClipboardList,
+                    title: 'Tasks & approvals',
+                    description: 'Assign work and review submitted tasks.',
+                  },
+                  {
+                    to: '/admin/reviews',
+                    icon: ClipboardCheck,
+                    title: 'Review queue',
+                    description: 'Review submissions and send decisions.',
+                  },
+                ].map(({ to, icon: Icon, title, description }) => (
+                  <Link
+                    key={to}
+                    to={to}
+                    className='group flex items-start gap-3 rounded-2xl border border-zinc-700 bg-zinc-900 p-4 transition hover:border-orange-500/50 hover:bg-zinc-800'
+                  >
+                    <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500/10 text-orange-400'>
+                      <Icon size={19} />
+                    </span>
+                    <span className='min-w-0 flex-1'>
+                      <span className='flex items-center justify-between gap-2 text-sm font-semibold text-white'>
+                        {title}
+                        <ArrowUpRight size={15} className='shrink-0 text-zinc-500 transition group-hover:text-orange-400' />
+                      </span>
+                      <span className='mt-1 block text-xs leading-5 text-zinc-400'>{description}</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </section>
 
             {/* Members list */}
             <div className='rounded-2xl border border-zinc-700 bg-zinc-900 shadow-sm'>

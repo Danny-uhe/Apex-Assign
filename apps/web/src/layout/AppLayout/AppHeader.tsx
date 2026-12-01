@@ -117,8 +117,13 @@ export default function AppHeader({ onMenuClick }: Props) {
       action: 'profile',
     },
     '/organisation': {
-      title: 'Organisation',
-      subtitle: 'Workspace stats and member directory',
+      title: 'Admin',
+      subtitle: 'Manage workspace access, projects, and approvals',
+      action: 'profile',
+    },
+    '/admin/reviews': {
+      title: 'Task Reviews',
+      subtitle: 'Review submitted work and send decisions to members',
       action: 'profile',
     },
   };

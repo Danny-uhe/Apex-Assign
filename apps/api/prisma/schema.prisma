@@ -41,6 +41,8 @@ model User {
   assignedTasks Task[] @relation("AssignedTasks")
 
   createdTasks        Task[]               @relation("CreatedTasks")
+  submittedReviews    Task[]               @relation("TaskReviewSubmitter")
+  taskReviews         TaskReview[]          @relation("TaskReviewedBy")
   comments            Comment[]
   notifications       Notification[]
   organizationMembers OrganizationMember[]
@@ -135,16 +137,37 @@ model Task {
   createdById String?
   createdBy   User?   @relation("CreatedTasks", fields: [createdById], references: [id], onDelete: SetNull)
 
+  reviewSubmittedAt   DateTime?
+  reviewSubmittedById String?
+  reviewSubmittedBy   User?     @relation("TaskReviewSubmitter", fields: [reviewSubmittedById], references: [id], onDelete: SetNull)
+
   attachments TaskAttachment[]
   comments    Comment[]
   subtasks    Subtask[]
+  reviews     TaskReview[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([projectId, isArchived])
   @@index([assignedToId, status])
+  @@index([status, reviewSubmittedAt])
   @@index([dueDate])
+}
+
+model TaskReview {
+  id         String   @id @default(cuid())
+  taskId     String
+  reviewerId String
+  decision   String
+  feedback   String?
+  createdAt  DateTime @default(now())
+
+  task     Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  reviewer User @relation("TaskReviewedBy", fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@index([reviewerId])
 }
 
 model Subtask {

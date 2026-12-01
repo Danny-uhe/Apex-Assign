@@ -46,6 +46,30 @@ export interface ApiTask {
   _count?:      { comments: number; attachments: number };
 }
 
+export interface ApiTaskReview {
+  id: string;
+  taskId: string;
+  reviewerId: string;
+  decision: 'approved' | 'changes_requested';
+  feedback: string | null;
+  createdAt: string;
+  reviewer: { id: string; name: string };
+}
+
+export interface ReviewQueueTask extends ApiTask {
+  reviewSubmittedAt: string | null;
+  reviewSubmittedBy: { id: string; name: string } | null;
+  project: { id: string; name: string; color: string | null };
+  attachments: ApiAttachment[];
+  comments: Array<{
+    id: string;
+    content: string;
+    createdAt: string;
+    user: { id: string; name: string };
+  }>;
+  reviews: ApiTaskReview[];
+}
+
 export interface ArchivedTask extends ApiTask {
   archivedAt: string | null;
   project: { id: string; name: string; color: string | null };
@@ -105,6 +129,14 @@ export const taskService = {
 
   getArchivedTasks() {
     return api.get<{ success: boolean; tasks: ArchivedTask[] }>('/tasks/archived');
+  },
+
+  getReviewQueue() {
+    return api.get<{ success: boolean; tasks: ReviewQueueTask[] }>('/tasks/review-queue');
+  },
+
+  reviewTask(taskId: string, payload: { decision: 'approved' | 'changes_requested'; feedback?: string }) {
+    return api.post<{ success: boolean; task: ApiTask }>(`/tasks/${taskId}/reviews`, payload);
   },
 
   archiveTask(taskId: string) {

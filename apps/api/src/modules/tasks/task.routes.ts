@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
 import multer from "multer";
 import { authenticate } from "../../middleware/auth.middleware.js";
+import { requireAdmin } from "../../middleware/requireAdmin.middleware.js";
 import {
   upload,
   getAttachments
@@ -20,6 +21,8 @@ import {
   getArchived,
   archive,
   restore,
+  getReviewQueue,
+  review,
 } from "./task.controller.js";
 
 import {
@@ -65,6 +68,8 @@ router.get(
 
 // Get a specific task by ID
 router.get("/tasks/archived", authenticate, getArchived);
+router.get("/tasks/review-queue", authenticate, requireAdmin, getReviewQueue);
+router.post("/tasks/:taskId/reviews", authenticate, requireAdmin, review);
 
 router.get(
   "/tasks/:taskId",

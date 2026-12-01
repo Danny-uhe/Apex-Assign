@@ -56,3 +56,18 @@ export const updateTaskSchema = z.object({
 });
 
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
+
+export const taskReviewSchema = z.object({
+  decision: z.enum(["approved", "changes_requested"]),
+  feedback: z.string().trim().max(2000).optional(),
+}).superRefine((review, context) => {
+  if (review.decision === "changes_requested" && !review.feedback) {
+    context.addIssue({
+      code: "custom",
+      path: ["feedback"],
+      message: "Feedback is required when requesting changes",
+    });
+  }
+});
+
+export type TaskReviewInput = z.infer<typeof taskReviewSchema>;

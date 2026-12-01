@@ -8,8 +8,10 @@ import {
   getArchivedTasks as getArchivedTasksService,
   archiveTask as archiveTaskService,
   restoreTask as restoreTaskService,
+  getTaskReviewQueue as getTaskReviewQueueService,
+  reviewTask as reviewTaskService,
 } from "./task.service.js";
-import { createTaskSchema, updateTaskSchema } from "./task.validation.js";
+import { createTaskSchema, taskReviewSchema, updateTaskSchema } from "./task.validation.js";
 
 export async function create(
   req: Request,
@@ -205,5 +207,37 @@ export async function restore(req: Request, res: Response) {
       success: false,
       message,
     });
+  }
+}
+
+export async function getReviewQueue(req: Request, res: Response) {
+  try {
+    const tasks = await getTaskReviewQueueService(req.user!.userId);
+    return res.json({ success: true, tasks });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to fetch task review queue",
+    });
+  }
+}
+
+export async function review(req: Request, res: Response) {
+  try {
+    const body = taskReviewSchema.parse(req.body);
+    const task = await reviewTaskService(
+      req.params.taskId as string,
+      req.user!.userId,
+      body
+    );
+    return res.json({ success: true, task });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to review task";
+    const status =
+      message === "Task not found" ? 404 :
+      message === "You are not a member of this project" ? 403 :
+      message === "Task is no longer waiting for review" ? 409 :
+      400;
+    return res.status(status).json({ success: false, message });
   }
 }

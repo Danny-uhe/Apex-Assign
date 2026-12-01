@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  X, LayoutDashboard, ClipboardList, CalendarCheck, Trophy, Activity,
+  X, LayoutDashboard, ClipboardList, ClipboardCheck, CalendarCheck, Trophy, Activity,
   Archive, Settings, LogOut, CircleHelp, Users, Building2,
 } from 'lucide-react';
 
@@ -23,7 +23,8 @@ const allNavItems = [
   { to: '/members',      icon: Users,           label: 'Members',      adminOnly: false },
   { to: '/leaderboard',  icon: Trophy,          label: 'Leaderboard',  adminOnly: false },
   { to: '/activity',     icon: Activity,        label: 'Activity',     adminOnly: false },
-  { to: '/organisation', icon: Building2,       label: 'Organisation', adminOnly: true  },
+  { to: '/admin/reviews', icon: ClipboardCheck,  label: 'Review Queue', adminOnly: true },
+  { to: '/organisation', icon: Building2,       label: 'Admin',        adminOnly: true  },
   { to: '/archived',     icon: Archive,         label: 'Archived',     adminOnly: false },
 ];
 
@@ -135,7 +136,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
       {/* ── MOBILE DRAWER ─── */}
       <aside
-        className={`fixed left-0 top-0 z-50 h-screen w-64 transition-transform duration-300 lg:hidden ${
+        className={`fixed left-0 top-0 z-50 h-dvh w-64 overflow-y-auto transition-transform duration-300 lg:hidden ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

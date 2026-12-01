@@ -503,7 +503,7 @@ export default function ProjectMembersDialog({
 
                     {actionError && (
                       <p
-                        className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+                        className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300"
                         role="alert"
                       >
                         {actionError}

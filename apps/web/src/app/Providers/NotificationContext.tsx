@@ -5,7 +5,7 @@ import { useAuthStore } from '@/store/authStore';
 
 export type AppNotification = {
   id: number;
-  type: 'assignment' | 'invite' | 'mention' | 'completed' | 'message' | 'reminder' | 'expired' | 'project' | 'general';
+  type: 'assignment' | 'invite' | 'mention' | 'completed' | 'message' | 'reminder' | 'expired' | 'project' | 'review' | 'general';
   rawType?: string;
   title: string;
   message: string;
@@ -32,6 +32,7 @@ let nextId = 1000;
 
 export function notificationTypeFromString(t: string): AppNotification['type'] {
   const lower = t.toLowerCase();
+  if (lower.includes('review')) return 'review';
   if (lower.includes('message')) return 'message';
   if (lower.includes('reminder')) return 'reminder';
   if (lower.includes('expired')) return 'expired';

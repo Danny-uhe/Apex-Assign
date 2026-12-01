@@ -1,7 +1,8 @@
 ﻿import { useState } from 'react';
-import { CheckCheck, X, Bell, UserPlus, CheckCircle2, AtSign, Users, MessageCircle, AlertTriangle, FolderPlus, AlarmClock } from 'lucide-react';
+import { CheckCheck, X, Bell, UserPlus, CheckCircle2, AtSign, Users, MessageCircle, AlertTriangle, FolderPlus, AlarmClock, ClipboardCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '@/app/Providers/NotificationContext';
+import { useTaskContext } from '@/app/Providers/TaskContext';
 import type { AppNotification } from '@/app/Providers/NotificationContext';
 
 const typeIcon: Record<AppNotification['type'], { icon: React.ElementType; bg: string; color: string }> = {
@@ -13,12 +14,14 @@ const typeIcon: Record<AppNotification['type'], { icon: React.ElementType; bg: s
   reminder:   { icon: AlarmClock,    bg: 'bg-amber-500/10',  color: 'text-amber-400'  },
   expired:    { icon: AlertTriangle, bg: 'bg-red-500/10',    color: 'text-red-400'    },
   project:    { icon: FolderPlus,    bg: 'bg-orange-500/10', color: 'text-orange-500 dark:text-orange-400' },
+  review:     { icon: ClipboardCheck, bg: 'bg-purple-500/10', color: 'text-purple-400' },
   general:    { icon: Users,         bg: 'bg-zinc-700',      color: 'text-zinc-400'   },
 };
 
 export default function NotificationDropdown() {
   const navigate = useNavigate();
   const { notifications, markAllRead, markRead, dismiss } = useNotifications();
+  const { refetch: refetchTasks } = useTaskContext();
   const unread = notifications.filter((n) => !n.read).length;
   const [browserPerm, setBrowserPerm] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? window.Notification.permission : 'unsupported'
@@ -101,6 +104,11 @@ export default function NotificationDropdown() {
                     } else if (n.type === 'project') {
                       navigate('/dashboard');
                     } else if (n.type === 'assignment') {
+                      navigate('/tasks');
+                    } else if (n.rawType === 'TASK_REVIEW_REQUESTED') {
+                      navigate('/admin/reviews');
+                    } else if (n.rawType === 'TASK_REVIEW_DECISION') {
+                      refetchTasks();
                       navigate('/tasks');
                     }
                   }}
