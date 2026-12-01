@@ -1,6 +1,7 @@
 ﻿import {
   createContext,
   useContext,
+  useCallback,
   useEffect,
   useRef,
   type ReactNode,
@@ -26,6 +27,8 @@ interface SocketCtx {
   sendTyping: (projectId: string) => void;
   sendStopTyping: (projectId: string) => void;
   sendGlobalMessage: (content: string) => void;
+  sendDMTyping: (otherUserId: string) => void;
+  sendDMStopTyping: (otherUserId: string) => void;
 }
 
 const SocketContext = createContext<SocketCtx | null>(null);
@@ -34,25 +37,26 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const { addNotification } = useNotifications();
-  const connectedRef = useRef(false);
+  const addNotificationRef = useRef(addNotification);
+
+  useEffect(() => {
+    addNotificationRef.current = addNotification;
+  }, [addNotification]);
 
   useEffect(() => {
     if (!accessToken) {
       disconnectSocket();
-      connectedRef.current = false;
       return;
     }
 
-    if (connectedRef.current) return;
-
     const socket = connectSocket(accessToken);
-    connectedRef.current = true;
 
     // ── Incoming project messages ───────────────────────────────────────────
     socket.on("new_message", (msg: SocketMessage) => {
       queryClient.setQueryData<SocketMessage[]>(
         ["messages", msg.projectId],
-        (old = []) => [...old, msg]
+        (old = []) =>
+          old.some((message) => message.id === msg.id) ? old : [...old, msg]
       );
     });
 
@@ -88,15 +92,22 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       const otherUserId = msg.senderId === useAuthStore.getState().user?.id
         ? msg.receiverId
         : msg.senderId;
-      queryClient.setQueryData<DirectMessage[]>(
-        ["dm", otherUserId],
-        (old = []) => {
-          const exists = old.some((m) => m.id === msg.id);
-          if (exists) return old;
-          const without = old.filter((m) => !m.id.startsWith("optimistic-"));
-          return [...without, msg];
-        }
-      );
+      const queryKey = ["dm", otherUserId];
+      const existing = queryClient.getQueryData<DirectMessage[]>(queryKey);
+      if (existing) {
+        queryClient.setQueryData<DirectMessage[]>(
+          queryKey,
+          (old) => {
+            if (!old) return old;
+            const exists = old.some((m) => m.id === msg.id);
+            if (exists) return old;
+            const without = old.filter((m) => !m.id.startsWith("optimistic-"));
+            return [...without, msg];
+          }
+        );
+      } else {
+        void queryClient.invalidateQueries({ queryKey, exact: true });
+      }
       queryClient.invalidateQueries({ queryKey: ["dm-conversations"] });
     });
 
@@ -119,7 +130,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         ? "New message"
         : notif.type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
-      addNotification({
+      addNotificationRef.current({
         type: notificationTypeFromString(notif.type),
         rawType: notif.type,
         title,
@@ -167,6 +178,18 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       );
     });
 
+    socket.on("dm_typing", ({ userId }: { userId: string }) => {
+      queryClient.setQueryData<string[]>(["dm-typing", userId], (old = []) =>
+        old.includes(userId) ? old : [...old, userId]
+      );
+    });
+
+    socket.on("dm_stop_typing", ({ userId }: { userId: string }) => {
+      queryClient.setQueryData<string[]>(["dm-typing", userId], (old = []) =>
+        old.filter((id) => id !== userId)
+      );
+    });
+
     socket.on("connect_error", (err) => {
       console.warn("[Socket] Connection error:", err.message);
     });
@@ -183,36 +206,47 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       socket.off("user_presence");
       socket.off("typing");
       socket.off("stop_typing");
+      socket.off("dm_typing");
+      socket.off("dm_stop_typing");
       socket.off("connect_error");
     };
-  }, [accessToken, queryClient, addNotification]);
+  }, [accessToken, queryClient]);
 
-  // Disconnect on logout
-  useEffect(() => {
-    if (!accessToken) {
-      disconnectSocket();
-      connectedRef.current = false;
-    }
-  }, [accessToken]);
-
-  const sendMessage = (projectId: string, content: string) => {
+  const sendMessage = useCallback((projectId: string, content: string) => {
     getSocket()?.emit("send_message", { projectId, content });
-  };
+  }, []);
 
-  const sendTyping = (projectId: string) => {
+  const sendTyping = useCallback((projectId: string) => {
     getSocket()?.emit("typing", { projectId });
-  };
+  }, []);
 
-  const sendStopTyping = (projectId: string) => {
+  const sendStopTyping = useCallback((projectId: string) => {
     getSocket()?.emit("stop_typing", { projectId });
-  };
+  }, []);
 
-  const sendGlobalMessage = (content: string) => {
+  const sendGlobalMessage = useCallback((content: string) => {
     getSocket()?.emit("send_global_message", { content });
-  };
+  }, []);
+
+  const sendDMTyping = useCallback((otherUserId: string) => {
+    getSocket()?.emit("dm_typing", { otherUserId });
+  }, []);
+
+  const sendDMStopTyping = useCallback((otherUserId: string) => {
+    getSocket()?.emit("dm_stop_typing", { otherUserId });
+  }, []);
 
   return (
-    <SocketContext.Provider value={{ sendMessage, sendTyping, sendStopTyping, sendGlobalMessage }}>
+    <SocketContext.Provider
+      value={{
+        sendMessage,
+        sendTyping,
+        sendStopTyping,
+        sendGlobalMessage,
+        sendDMTyping,
+        sendDMStopTyping,
+      }}
+    >
       {children}
     </SocketContext.Provider>
   );

@@ -8,13 +8,24 @@ let socket: Socket | null = null;
 
 /** Connect the socket with a JWT access token. */
 export function connectSocket(token: string): Socket {
-  if (socket?.connected) return socket;
+  if (socket) {
+    const auth = typeof socket.auth === "function" ? {} : socket.auth;
+    const currentToken = auth.token;
+    if (currentToken !== token) {
+      socket.auth = { ...auth, token };
+      socket.disconnect();
+    }
+
+    if (!socket.connected) socket.connect();
+    return socket;
+  }
 
   socket = io(SOCKET_URL, {
     auth: { token },
     transports: ["websocket"],
-    autoConnect: true,
+    autoConnect: false,
   });
+  socket.connect();
 
   return socket;
 }

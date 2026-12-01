@@ -1,7 +1,8 @@
 ﻿import { useState, useRef, useEffect } from 'react';
 import { X, Send, Smile, Loader2, MessageCircle } from 'lucide-react';
-import { useDirectMessages, useSendDM, useDeleteDM } from '@/hooks/useDirectMessages';
+import { useDirectMessages, useDMTypingUsers, useSendDM, useDeleteDM } from '@/hooks/useDirectMessages';
 import { useAuthStore } from '@/store/authStore';
+import { useSocket } from '@/app/Providers/SocketProvider';
 import toast from 'react-hot-toast';
 
 type Props = {
@@ -35,17 +36,52 @@ function getInitials(name: string) {
 export default function MessageModal({ open, onClose, name, initials, color, status, targetUserId }: Props) {
   const [input, setInput] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isTyping = useRef(false);
   const currentUser = useAuthStore((s) => s.user);
 
   const { data: messages = [], isLoading } = useDirectMessages(targetUserId);
+  const typingUsers = useDMTypingUsers(targetUserId);
   const send = useSendDM(targetUserId);
   const del  = useDeleteDM(targetUserId);
+  const { sendDMTyping, sendDMStopTyping } = useSocket();
 
   useEffect(() => {
     if (open) bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length, open]);
 
+  useEffect(() => {
+    if (!open) return;
+    return () => {
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+      typingTimer.current = null;
+      isTyping.current = false;
+      sendDMStopTyping(targetUserId);
+    };
+  }, [open, targetUserId, sendDMStopTyping]);
+
   if (!open) return null;
+
+  const handleInput = (value: string) => {
+    setInput(value);
+    if (!value.trim()) {
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+      typingTimer.current = null;
+      if (isTyping.current) sendDMStopTyping(targetUserId);
+      isTyping.current = false;
+      return;
+    }
+
+    if (!isTyping.current) {
+      sendDMTyping(targetUserId);
+      isTyping.current = true;
+    }
+    if (typingTimer.current) clearTimeout(typingTimer.current);
+    typingTimer.current = setTimeout(() => {
+      isTyping.current = false;
+      sendDMStopTyping(targetUserId);
+    }, 1800);
+  };
 
   const handleSend = () => {
     const text = input.trim();
@@ -54,6 +90,10 @@ export default function MessageModal({ open, onClose, name, initials, color, sta
       onError: () => toast.error('Failed to send message'),
     });
     setInput('');
+    if (typingTimer.current) clearTimeout(typingTimer.current);
+    typingTimer.current = null;
+    if (isTyping.current) sendDMStopTyping(targetUserId);
+    isTyping.current = false;
   };
 
   return (
@@ -125,6 +165,20 @@ export default function MessageModal({ open, onClose, name, initials, color, sta
               );
             })
           )}
+          {typingUsers.includes(targetUserId) && (
+            <div className='flex items-center gap-2 text-xs text-zinc-400' aria-live='polite'>
+              <span className='inline-flex gap-0.5'>
+                {[0, 1, 2].map((i) => (
+                  <span
+                    key={i}
+                    className='h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-500'
+                    style={{ animationDelay: `${i * 0.15}s` }}
+                  />
+                ))}
+              </span>
+              <span>{name.split(' ')[0]} is typing…</span>
+            </div>
+          )}
           <div ref={bottomRef} />
         </div>
 
@@ -134,7 +188,7 @@ export default function MessageModal({ open, onClose, name, initials, color, sta
             <button className='text-zinc-500 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'><Smile size={18} /></button>
             <input
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => handleInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
               placeholder={`Message ${name.split(' ')[0]}...`}
               className='flex-1 bg-transparent text-sm text-zinc-100 outline-none placeholder:text-zinc-500'

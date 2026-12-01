@@ -60,6 +60,12 @@ export function useDeleteMessage(projectId: string) {
 
 /** Read the typing indicator for a project room. */
 export function useTypingUsers(projectId: string): string[] {
-  const queryClient = useQueryClient();
-  return (queryClient.getQueryData<string[]>(["typing", projectId]) ?? []);
+  const { data = [] } = useQuery<string[]>({
+    queryKey: ["typing", projectId],
+    queryFn: async () => [],
+    enabled: false,
+    initialData: [],
+    staleTime: Infinity,
+  });
+  return data;
 }

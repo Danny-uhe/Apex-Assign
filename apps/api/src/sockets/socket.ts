@@ -55,18 +55,34 @@ export function initSocket(httpServer: HttpServer): Server {
   });
 
   // ── Redis adapter: makes pub/sub work across multiple server instances ──
-  if (isRedisReady()) {
+  let redisAdapterAttached = false;
+  const attachRedisAdapter = () => {
+    if (redisAdapterAttached || !isRedisReady()) return;
+
     try {
       // Create a dedicated pub/sub pair so the main connection isn't blocked
       const pubClient = redisConnection.duplicate();
       const subClient = redisConnection.duplicate();
+      pubClient.on("error", (err: Error) =>
+        console.error("[Socket] Redis publisher error:", err.message)
+      );
+      subClient.on("error", (err: Error) =>
+        console.error("[Socket] Redis subscriber error:", err.message)
+      );
       io.adapter(createAdapter(pubClient, subClient));
+      redisAdapterAttached = true;
       console.log("[Socket] Redis adapter attached — multi-instance ready");
     } catch (err) {
-      console.warn("[Socket] Redis adapter failed — falling back to in-memory:", (err as Error).message);
+      console.warn(
+        "[Socket] Redis adapter failed — falling back to in-memory:",
+        (err as Error).message
+      );
     }
-  } else {
-    console.warn("[Socket] Redis not ready — using in-memory adapter (single instance only)");
+  };
+  redisConnection.on("ready", attachRedisAdapter);
+  attachRedisAdapter();
+  if (!redisAdapterAttached) {
+    console.warn("[Socket] Redis not ready — using in-memory adapter until it connects");
   }
 
   // ── JWT auth middleware ─────────────────────────────────────────────────
@@ -152,8 +168,66 @@ async function handleConnection(socket: Socket) {
     socket.to(`project:${projectId}`).emit("stop_typing", { userId, projectId });
   });
 
+  const dmTypingTargets = new Set<string>();
+  const forwardDirectTyping = async (
+    otherUserId: unknown,
+    event: "dm_typing" | "dm_stop_typing"
+  ) => {
+    if (
+      typeof otherUserId !== "string" ||
+      !otherUserId ||
+      otherUserId === userId
+    ) {
+      return;
+    }
+
+    const [senderMemberships, receiver] = await Promise.all([
+      prisma.organizationMember.findMany({
+        where: { userId },
+        select: { organizationId: true },
+      }),
+      prisma.user.findUnique({
+        where: { id: otherUserId },
+        select: {
+          isActive: true,
+          organizationMembers: { select: { organizationId: true } },
+        },
+      }),
+    ]);
+
+    if (!receiver?.isActive) return;
+    const senderOrganizationIds = new Set(
+      senderMemberships.map(({ organizationId }) => organizationId)
+    );
+    if (
+      !receiver.organizationMembers.some(({ organizationId }) =>
+        senderOrganizationIds.has(organizationId)
+      )
+    ) {
+      return;
+    }
+
+    if (event === "dm_typing") dmTypingTargets.add(otherUserId);
+    else dmTypingTargets.delete(otherUserId);
+    io.to(`user:${otherUserId}`).emit(event, { userId });
+  };
+
+  socket.on("dm_typing", (payload: { otherUserId?: unknown }) => {
+    void forwardDirectTyping(payload?.otherUserId, "dm_typing").catch((err) => {
+      console.error("[Socket] Could not forward direct-message typing:", err);
+    });
+  });
+  socket.on("dm_stop_typing", (payload: { otherUserId?: unknown }) => {
+    void forwardDirectTyping(payload?.otherUserId, "dm_stop_typing").catch((err) => {
+      console.error("[Socket] Could not forward direct-message stop-typing:", err);
+    });
+  });
+
   // ── Disconnect: Redis + live broadcast ─────────────────────────────────
   socket.on("disconnect", async () => {
+    dmTypingTargets.forEach((otherUserId) => {
+      io.to(`user:${otherUserId}`).emit("dm_stop_typing", { userId });
+    });
     await setOffline(userId);
     let stillOnline = false;
     try {

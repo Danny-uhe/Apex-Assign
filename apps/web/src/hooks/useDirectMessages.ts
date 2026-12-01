@@ -46,6 +46,18 @@ export function useDirectMessages(otherUserId: string) {
   });
 }
 
+/** Subscribe to live typing state for a direct-message conversation. */
+export function useDMTypingUsers(otherUserId: string) {
+  const { data = [] } = useQuery<string[]>({
+    queryKey: ["dm-typing", otherUserId],
+    queryFn: async () => [],
+    enabled: false,
+    initialData: [],
+    staleTime: Infinity,
+  });
+  return data;
+}
+
 /** Send a DM via REST. */
 export function useSendDM(otherUserId: string) {
   const queryClient = useQueryClient();
