@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import { Bell, Building2, Menu, Pencil, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import NotificationDropdown from './NotificationDropdown';
 import ThemeToggle from '@/components/ui/ThemeToggle';
@@ -61,27 +61,42 @@ function LeaderboardProfileBanner() {
   );
 }
 
+function getTimeGreeting(date: Date): string {
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
 /* ─── Main header ─── */
 export default function AppHeader({ onMenuClick }: Props) {
   const location = useLocation();
   const [notifOpen, setNotifOpen] = useState(false);
+  const [now, setNow] = useState(() => new Date());
   const { avatarUrl, name } = useUserProfile();
   const { openAddTask } = useTaskContext();
   const openAddPersonalTask = usePersonalTaskStore((s) => s.openAddModal);
   const { unreadCount } = useNotifications();
 
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+
   const isLeaderboard = location.pathname === '/leaderboard';
 
-  const today = new Date().toLocaleDateString('en-US', {
+  const today = now.toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
     year: 'numeric',
   });
 
+  const greeting = getTimeGreeting(now);
+
   const pages: Record<string, { title: string; subtitle: string; action: string }> = {
     '/dashboard': {
-      title: `Good morning, ${name.split(' ')[0]} 👋`,
+      title: `${greeting}, ${name.split(' ')[0]} 👋`,
       subtitle: today,
       action: 'profile',
     },
