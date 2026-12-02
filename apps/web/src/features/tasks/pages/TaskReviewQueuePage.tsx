@@ -69,10 +69,15 @@ export default function TaskReviewQueuePage() {
   return (
     <AppLayout>
       <div className='mx-auto max-w-5xl space-y-6'>
-        <header className='flex flex-wrap items-start justify-between gap-3'>
-          <div>
-            <h1 className='text-xl font-bold text-white sm:text-2xl'>Task review queue</h1>
-            <p className='mt-1 text-sm text-zinc-400'>Review submitted work in projects you belong to, approve it, or send it back with clear feedback.</p>
+        <div className='flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-500/20 bg-orange-500/5 p-4'>
+          <div className='flex items-center gap-3'>
+            <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500/10 text-orange-400'>
+              <Clock3 size={19} />
+            </span>
+            <div>
+              <p className='text-sm font-semibold text-white'>{tasks.length} {tasks.length === 1 ? 'task' : 'tasks'} waiting</p>
+              <p className='text-xs text-zinc-400'>Oldest submissions appear first. Review actions notify the assigned member.</p>
+            </div>
           </div>
           <button
             type='button'
@@ -83,16 +88,6 @@ export default function TaskReviewQueuePage() {
             <RefreshCw size={15} className={queueQuery.isFetching ? 'animate-spin' : ''} />
             Refresh
           </button>
-        </header>
-
-        <div className='flex items-center gap-3 rounded-2xl border border-orange-500/20 bg-orange-500/5 p-4'>
-          <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500/10 text-orange-400'>
-            <Clock3 size={19} />
-          </span>
-          <div>
-            <p className='text-sm font-semibold text-white'>{tasks.length} {tasks.length === 1 ? 'task' : 'tasks'} waiting</p>
-            <p className='text-xs text-zinc-400'>Oldest submissions appear first. Review actions notify the assigned member.</p>
-          </div>
         </div>
 
         {queueQuery.isPending ? (

@@ -105,13 +105,9 @@ export default function OrganisationPage() {
     <AppLayout>
       <div className='space-y-6'>
 
-        {/* Header */}
-        <div className='flex flex-wrap items-center justify-between gap-3'>
-          <div>
-            <h1 className='text-xl font-bold text-white sm:text-2xl'>Admin workspace</h1>
-            <p className='mt-0.5 text-sm text-zinc-400'>Manage your team, projects, and task approvals</p>
-          </div>
-          {isAdmin && (
+        {/* Actions */}
+        {isAdmin && (
+          <div className='flex justify-end'>
             <button
               onClick={() => setShowInvite(true)}
               className='flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700'
@@ -119,8 +115,8 @@ export default function OrganisationPage() {
               <Send size={15} />
               Invite Member
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Stats */}
         {loading ? (

@@ -135,12 +135,9 @@ export default function MembersPage() {
 
         {/* ── Top bar ── */}
         <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-          <div>
-            <h1 className='text-xl font-bold text-white sm:text-2xl'>Team Members</h1>
-            <p className='mt-0.5 text-sm text-zinc-400'>
-              {members.length} members · <span className='text-green-400 font-medium'>{activeCount} active</span>
-            </p>
-          </div>
+          <p className='text-sm text-zinc-400'>
+            {members.length} members · <span className='font-medium text-green-400'>{activeCount} active</span>
+          </p>
 
           {/* Only admins can invite */}
           {isAdmin && (

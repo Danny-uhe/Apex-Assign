@@ -60,6 +60,16 @@ function RouteLoadError() {
   );
 }
 
+// Normalize accidental consecutive slashes (e.g. `//invite/:token` from trailing slashes)
+if (typeof window !== 'undefined' && /\/{2,}/.test(window.location.pathname)) {
+  const normalizedPath = window.location.pathname.replace(/\/{2,}/g, '/');
+  window.history.replaceState(
+    null,
+    '',
+    `${normalizedPath}${window.location.search}${window.location.hash}`,
+  );
+}
+
 const router = createBrowserRouter([
   {
     element: <Outlet />,

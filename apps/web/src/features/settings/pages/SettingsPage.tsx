@@ -174,13 +174,6 @@ export default function SettingsPage() {
   return (
     <AppLayout>
       <div className='mx-auto max-w-3xl space-y-6'>
-
-        {/* ── Page title ── */}
-        <div>
-          <h1 className='text-xl font-bold text-white sm:text-2xl'>Settings</h1>
-          <p className='mt-0.5 text-sm text-zinc-400'>Manage your account and preferences</p>
-        </div>
-
         <div className='flex flex-col gap-6 lg:flex-row'>
 
           {/* ── Sidebar tabs ── */}
