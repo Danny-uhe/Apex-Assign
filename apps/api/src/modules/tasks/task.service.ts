@@ -33,6 +33,78 @@ async function notifyProjectReviewers(projectId: string, submitterId: string, ta
   }
 }
 
+async function ensureAssignableProjectMember(
+  projectId: string,
+  callerId: string,
+  callerProjectRole: string,
+  assigneeId: string
+) {
+  const caller = await prisma.user.findUnique({
+    where: { id: callerId },
+    select: { systemRole: true },
+  });
+  const canAssign =
+    caller?.systemRole === "admin" ||
+    callerProjectRole === "owner" ||
+    callerProjectRole === "admin";
+
+  if (!canAssign) {
+    throw new Error("Only admins and project owners can assign tasks.");
+  }
+
+  const assignedMember = await prisma.projectMember.findUnique({
+    where: {
+      userId_projectId: {
+        userId: assigneeId,
+        projectId,
+      },
+    },
+  });
+
+  if (assignedMember) {
+    return;
+  }
+
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: { organizationId: true },
+  });
+
+  let organizationId = project?.organizationId ?? null;
+  if (!organizationId) {
+    const callerOrgs = await prisma.organizationMember.findMany({
+      where: { userId: callerId },
+      select: { organizationId: true },
+    });
+    if (callerOrgs.length === 1) {
+      organizationId = callerOrgs[0].organizationId;
+    }
+  }
+
+  const assignee = await prisma.user.findFirst({
+    where: {
+      id: assigneeId,
+      isActive: true,
+      ...(organizationId
+        ? { organizationMembers: { some: { organizationId } } }
+        : {}),
+    },
+    select: { id: true },
+  });
+
+  if (!assignee) {
+    throw new Error("The assigned user must be an active member of this workspace");
+  }
+
+  await prisma.projectMember.create({
+    data: {
+      projectId,
+      userId: assigneeId,
+      role: "member",
+    },
+  });
+}
+
 export async function createTask(
   projectId: string,
   userId: string,
@@ -63,34 +135,9 @@ export async function createTask(
     throw new Error("You are not a member of this project");
   }
 
-  // 3. If assigned to someone, check caller has permission AND assignee is a member
+  // 3. If assigned to someone, verify permission & auto-add active workspace members to project
   if (data.assignedToId) {
-    // Only system admins and project owners/admins can assign tasks
-    const caller = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { systemRole: true },
-    });
-    const canAssign =
-      caller?.systemRole === "admin" ||
-      member.role === "owner" ||
-      member.role === "admin";
-
-    if (!canAssign) {
-      throw new Error("Only admins and project owners can assign tasks.");
-    }
-
-    const assignedMember = await prisma.projectMember.findUnique({
-      where: {
-        userId_projectId: {
-          userId: data.assignedToId,
-          projectId,
-        },
-      },
-    });
-
-    if (!assignedMember) {
-      throw new Error("The assigned user is not a member of this project");
-    }
+    await ensureAssignableProjectMember(projectId, userId, member.role, data.assignedToId);
   }
 
   // 4. Create the task
@@ -346,35 +393,7 @@ export async function updateTask(
   }
 
   if (data.assignedToId) {
-    // Only system admins and project owners/admins can assign tasks
-    const caller = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { systemRole: true },
-    });
-    const canAssign =
-      caller?.systemRole === "admin" ||
-      member.role === "owner" ||
-      member.role === "admin";
-
-    if (!canAssign) {
-      throw new Error("Only admins and project owners can assign tasks.");
-    }
-
-    const assignedMember =
-      await prisma.projectMember.findUnique({
-        where: {
-          userId_projectId: {
-            userId: data.assignedToId,
-            projectId: task.projectId,
-          },
-        },
-      });
-
-    if (!assignedMember) {
-      throw new Error(
-        "The assigned user is not a member of this project"
-      );
-    }
+    await ensureAssignableProjectMember(task.projectId, userId, member.role, data.assignedToId);
   }
 
   const submittingForReview = data.status === "in_review" && task.status !== "in_review";

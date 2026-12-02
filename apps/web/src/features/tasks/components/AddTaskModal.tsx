@@ -2,6 +2,7 @@
 import { X, CalendarDays, Upload, Trash2, FileText, ImageIcon, File, UserCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTaskContext } from '@/app/Providers/TaskContext';
+import { useProjectStore } from '@/store/projectStore';
 import { projectService, type ApiProject } from '@/services/project.service';
 import { taskService } from '../services/task.service';
 import api from '@/lib/axios';
@@ -23,7 +24,7 @@ const statuses: { value: TaskStatus; label: string }[] = [
 ];
 
 type AttachedFile = { name: string; size: string; type: 'pdf' | 'image' | 'file'; file: File };
-type Member = { id: string; name: string; avatar?: string | null; role?: string };
+type Member = { id: string; name: string; avatar?: string | null; role?: string; inProject?: boolean };
 
 function fileIcon(type: AttachedFile['type']) {
   if (type === 'pdf')   return <FileText  size={16} className='text-red-400'  />;
@@ -52,6 +53,8 @@ function getInitials(name: string) {
 
 export default function AddTaskModal() {
   const { addTaskOpen, closeAddTask, addTask } = useTaskContext();
+  const activeProject = useProjectStore((s) => s.activeProject);
+  const refreshProjects = useProjectStore((s) => s.refreshProjects);
 
   /* Form state */
   const [title,        setTitle]        = useState('');
@@ -74,14 +77,25 @@ export default function AddTaskModal() {
   /* Load projects + members when modal opens */
   useEffect(() => {
     if (!addTaskOpen) return;
+    let cancelled = false;
     projectService.getProjects().then((res) => {
+      if (cancelled) return;
       const projs = res.data.projects;
       setProjects(projs);
-      if (projs.length > 0) setProjectId(projs[0].id);
+      if (projs.length > 0) {
+        const preferred = activeProject && projs.some((p) => p.id === activeProject.id)
+          ? activeProject.id
+          : projs[0].id;
+        setProjectId(preferred);
+      }
     }).catch(() => toast.error('Could not load projects'));
-  }, [addTaskOpen]);
 
-  /* Only project members can be assigned to tasks in that project. */
+    return () => {
+      cancelled = true;
+    };
+  }, [addTaskOpen, activeProject?.id]);
+
+  /* Load project members + eligible workspace members so admins can assign anyone. */
   useEffect(() => {
     if (!addTaskOpen || !projectId) {
       setMembers([]);
@@ -89,15 +103,37 @@ export default function AddTaskModal() {
       return;
     }
 
+    let cancelled = false;
     setAssignedToId('');
-    api.get<{ success: boolean; members: { user: Member }[] }>(
-      `/projects/${projectId}/members`
-    ).then((res) => {
-      setMembers(res.data.members.map((m) => m.user));
-    }).catch(() => {
-      setMembers([]);
-      toast.error('Could not load project members');
-    });
+
+    Promise.all([
+      api.get<{ success: boolean; members: { user: Member }[] }>(`/projects/${projectId}/members`),
+      projectService
+        .getEligibleProjectMembers(projectId)
+        .catch(() => ({ data: { members: [] as Member[] } })),
+    ])
+      .then(([projectRes, eligibleRes]) => {
+        if (cancelled) return;
+        const projectUsers = projectRes.data.members.map((m) => ({
+          ...m.user,
+          inProject: true,
+        }));
+        const seen = new Set(projectUsers.map((u) => u.id));
+        const workspaceUsers = eligibleRes.data.members
+          .filter((u) => !seen.has(u.id))
+          .map((u) => ({ ...u, inProject: false }));
+
+        setMembers([...projectUsers, ...workspaceUsers]);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setMembers([]);
+        toast.error('Could not load project members');
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [addTaskOpen, projectId]);
 
 
@@ -136,6 +172,10 @@ export default function AddTaskModal() {
         } catch {
           toast.error('Task created, but attachment upload failed (only PDF, PNG, JPG, DOCX allowed).');
         }
+      }
+      const selectedAssignee = members.find((m) => m.id === assignedToId);
+      if (selectedAssignee && selectedAssignee.inProject === false) {
+        void refreshProjects();
       }
       toast.success('Task created');
       reset();
@@ -242,6 +282,11 @@ export default function AddTaskModal() {
                   <button
                     key={m.id}
                     type='button'
+                    title={
+                      m.inProject === false
+                        ? `${m.name} (workspace member — assigning adds them to this project)`
+                        : m.name
+                    }
                     onClick={() => setAssignedToId(m.id)}
                     className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all ${
                       assignedToId === m.id
@@ -252,7 +297,10 @@ export default function AddTaskModal() {
                     <span className='flex h-4 w-4 items-center justify-center rounded-full bg-orange-600 text-[9px] font-bold text-white'>
                       {getInitials(m.name)}
                     </span>
-                    {m.name.split(' ')[0]}
+                    <span>{m.name.split(' ')[0]}</span>
+                    {m.inProject === false && (
+                      <span className='text-[10px] text-orange-400' aria-label='Adds to project'>+</span>
+                    )}
                   </button>
                 ))}
               </div>

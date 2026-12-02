@@ -12,12 +12,20 @@ export async function createProject(
   ownerId: string
 ) {
   const project = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    const ownerOrgs = await tx.organizationMember.findMany({
+      where: { userId: ownerId },
+      select: { organizationId: true },
+      take: 2,
+    });
+    const organizationId = ownerOrgs.length === 1 ? ownerOrgs[0].organizationId : null;
+
     const created = await tx.project.create({
       data: {
         name: data.name,
         description: data.description,
         color: data.color,
         ownerId,
+        ...(organizationId ? { organizationId } : {}),
       },
     });
 
@@ -257,8 +265,13 @@ export async function getOwnedProjectOrganizationScope(
     throw new Error("Project not found");
   }
 
-  if (project.ownerId !== requesterId) {
-    throw new Error("Only the project owner can manage members");
+  const requester = await prisma.user.findUnique({
+    where: { id: requesterId },
+    select: { systemRole: true },
+  });
+
+  if (project.ownerId !== requesterId && requester?.systemRole !== "admin") {
+    throw new Error("Only the project owner or an admin can manage members");
   }
 
   if (!project.organizationId) {
@@ -279,7 +292,6 @@ export async function getOwnedProjectOrganizationScope(
     await prisma.project.updateMany({
       where: {
         id: projectId,
-        ownerId: requesterId,
         organizationId: null,
       },
       data: { organizationId },
