@@ -1,10 +1,10 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "TaskSync API",
-    "description": "Complete REST API for TaskSync — a collaborative task management platform with real-time chat, gamification, and team organisation features.",
+    "title": "ApexAssign API",
+    "description": "Complete REST API for ApexAssign — a collaborative task management platform with real-time chat, gamification, and team organisation features.",
     "version": "1.0.0",
-    "contact": { "name": "TaskSync Team" }
+    "contact": { "name": "ApexAssign Team" }
   },
   "servers": [
     { "url": "/api", "description": "API base path" }

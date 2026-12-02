@@ -60,7 +60,7 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
   const updateUser = useAuthStore((s) => s.updateUser);
 
   const [name,      setNameState]    = useState(() => authUser?.name || ls(LS_NAME_KEY,   DEFAULT_NAME));
-  const [email,     setEmailState]   = useState(() => authUser?.email || ls(LS_EMAIL_KEY,  'inivie@tasksync.io'));
+  const [email,     setEmailState]   = useState(() => authUser?.email || ls(LS_EMAIL_KEY,  'member@apexassign.io'));
   const [role,      setRoleState]    = useState(() => authUser?.position || ls(LS_ROLE_KEY,   'Product Designer'));
   const [avatarUrl, setAvatarState]  = useState(() => authUser?.avatar || ls(LS_AVATAR_KEY, DEFAULT_AVATAR));
   const [points,    setPointsState]  = useState(() => lsNum(LS_POINTS_KEY, 2840));

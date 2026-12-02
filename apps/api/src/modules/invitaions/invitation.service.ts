@@ -71,7 +71,7 @@ export async function createInvitation(
     to:          email,
     inviteeName: name,
     inviterName: inviter?.name ?? "Admin",
-    orgName:     org?.name    ?? "TaskSync",
+    orgName:     org?.name    ?? "ApexAssign",
     role:        systemRole,
     token,
   });
@@ -182,7 +182,7 @@ export async function acceptInvitation(token: string, password: string) {
   await queueWelcomeEmail({
     to:       newUser.email,
     userName: newUser.name,
-    orgName:  org?.name ?? "TaskSync",
+    orgName:  org?.name ?? "ApexAssign",
   });
 
   return {
@@ -267,7 +267,7 @@ export async function resendInvitation(invitationId: string) {
     to:          invite.email,
     inviteeName: invite.name,
     inviterName: invite.invitedBy.name,
-    orgName:     org?.name ?? "TaskSync",
+    orgName:     org?.name ?? "ApexAssign",
     role:        invite.systemRole,
     token:       newToken,
   });

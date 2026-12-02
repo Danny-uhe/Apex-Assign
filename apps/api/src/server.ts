@@ -17,7 +17,12 @@ async function seedOrganisation() {
     await prisma.organization.upsert({
       where:  { id: "org_default" },
       update: {},
-      create: { id: "org_default", name: "TaskSync" },
+      create: { id: "org_default", name: "ApexAssign" },
+    });
+    // Upgrade legacy default organization name if it was never customized
+    await prisma.organization.updateMany({
+      where: { id: "org_default", name: "TaskSync" },
+      data:  { name: "ApexAssign" },
     });
   } catch {
     // Non-fatal — server still starts

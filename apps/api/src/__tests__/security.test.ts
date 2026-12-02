@@ -17,6 +17,7 @@ import {
   hasRedisAuthFailed,
   markRedisAuthFailed,
 } from "../config/redis.js";
+import { buildInviteEmail } from "../config/email.templates.js";
 
 test("stripHtml removes XSS scripts, event handlers, and null bytes", () => {
   assert.equal(stripHtml('<script>alert("xss")</script>Hello'), "Hello");
@@ -181,4 +182,20 @@ test("Redis auth errors are detected and permanently stop readiness", () => {
   markRedisAuthFailed(new Error("WRONGPASS invalid username-password pair or user is disabled"));
   assert.equal(hasRedisAuthFailed(), true);
   assert.equal(isRedisReady(), false);
+});
+
+test("Invite email template uses ApexAssign branding without TaskSync copy", () => {
+  const email = buildInviteEmail({
+    inviteeName: "Alex",
+    inviterName: "Jerald",
+    orgName: "ApexAssign",
+    role: "member",
+    inviteUrl: "https://example.com/invite/token-123",
+    expiresInDays: 7,
+  });
+
+  assert.equal(email.subject, "Jerald invited you to join ApexAssign");
+  assert.equal(email.html.includes("TaskSync"), false);
+  assert.equal(email.text.includes("TaskSync"), false);
+  assert.ok(email.html.includes("ApexAssign"));
 });

@@ -58,7 +58,7 @@ export type EmailJobData =
 
 /** Builds and sends any typed email payload directly via Nodemailer SMTP. */
 export async function sendEmailDirectly(data: EmailJobData): Promise<void> {
-  const frontendUrl = env.FRONTEND_URL;
+  const frontendUrl = env.FRONTEND_URL.replace(/\/+$/, "");
 
   switch (data.type) {
     case "send-invite": {

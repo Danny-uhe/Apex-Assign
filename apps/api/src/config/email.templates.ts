@@ -1,5 +1,5 @@
 /**
- * Email HTML templates for TaskSync.
+ * Email HTML templates for ApexAssign.
  *
  * All templates use a shared base layout for consistent branding.
  * Plain-text versions are included for email clients that don't render HTML.
@@ -45,7 +45,7 @@ function baseLayout(title: string, body: string): string {
           <tr>
             <td style="background:#f8fafc;padding:24px 40px;border-top:1px solid #e2e8f0;">
               <p style="margin:0;font-size:12px;color:#94a3b8;text-align:center;">
-                This email was sent by TaskSync &middot; Your company workspace<br/>
+                This email was sent by ApexAssign &middot; Your team workspace<br/>
                 If you didn't expect this email, you can safely ignore it.
               </p>
             </td>
@@ -109,15 +109,20 @@ export interface InviteEmailData {
 
 export function buildInviteEmail(data: InviteEmailData) {
   const roleLabel = data.role === "admin" ? "Admin" : "Member";
+  const isDefaultBrand = data.orgName.trim().toLowerCase() === "apexassign";
+  const orgPhraseHtml = isDefaultBrand
+    ? `<strong style="color:#0f172a;">ApexAssign</strong>`
+    : `<strong style="color:#0f172a;">${escapeHtml(data.orgName)}</strong> on ApexAssign`;
+  const orgPhraseText = isDefaultBrand ? "ApexAssign" : `${data.orgName} on ApexAssign`;
 
   const body = `
     <h1 style="margin:0 0 8px;font-size:24px;font-weight:700;color:#0f172a;">
       You've been invited! 🎉
     </h1>
     <p style="margin:0 0 24px;font-size:15px;color:#475569;line-height:1.6;">
-      <strong style="color:#0f172a;">${data.inviterName}</strong> has invited you to join
-      <strong style="color:#0f172a;">${data.orgName}</strong> on TaskSync as a
-      <strong style="color:#2563eb;">${roleLabel}</strong>.
+      <strong style="color:#0f172a;">${escapeHtml(data.inviterName)}</strong> has invited you to join
+      ${orgPhraseHtml} as a
+      <strong style="color:#ea580c;">${roleLabel}</strong>.
     </p>
 
     <p style="margin:0;font-size:15px;color:#475569;">
@@ -129,11 +134,11 @@ export function buildInviteEmail(data: InviteEmailData) {
     ${fallbackLink(data.inviteUrl)}
   `;
 
-  const html  = baseLayout("You've been invited to TaskSync", body);
-  const text  = [
+  const html = baseLayout("You've been invited to ApexAssign", body);
+  const text = [
     `Hi ${data.inviteeName},`,
     ``,
-    `${data.inviterName} has invited you to join ${data.orgName} on TaskSync as a ${roleLabel}.`,
+    `${data.inviterName} has invited you to join ${orgPhraseText} as a ${roleLabel}.`,
     ``,
     `Click the link below to accept:`,
     data.inviteUrl,
@@ -144,7 +149,7 @@ export function buildInviteEmail(data: InviteEmailData) {
   ].join("\n");
 
   return {
-    subject: `${data.inviterName} invited you to join ${data.orgName} on TaskSync`,
+    subject: `${data.inviterName} invited you to join ${orgPhraseText}`,
     html,
     text,
   };
@@ -164,8 +169,8 @@ export function buildPasswordResetEmail(data: PasswordResetEmailData) {
       Reset your password
     </h1>
     <p style="margin:0 0 24px;font-size:15px;color:#475569;line-height:1.6;">
-      Hi <strong style="color:#0f172a;">${data.userName}</strong>, someone requested a
-      password reset for your TaskSync account. Click below to set a new password.
+      Hi <strong style="color:#0f172a;">${escapeHtml(data.userName)}</strong>, someone requested a
+      password reset for your ApexAssign account. Click below to set a new password.
     </p>
 
     ${ctaButton(data.resetUrl, "Reset Password")}
@@ -179,11 +184,11 @@ export function buildPasswordResetEmail(data: PasswordResetEmailData) {
     </p>
   `;
 
-  const html  = baseLayout("Reset your TaskSync password", body);
-  const text  = [
+  const html = baseLayout("Reset your ApexAssign password", body);
+  const text = [
     `Hi ${data.userName},`,
     ``,
-    `Someone requested a password reset for your TaskSync account.`,
+    `Someone requested a password reset for your ApexAssign account.`,
     ``,
     `Click the link below to reset your password:`,
     data.resetUrl,
@@ -194,7 +199,7 @@ export function buildPasswordResetEmail(data: PasswordResetEmailData) {
   ].join("\n");
 
   return {
-    subject: "Reset your TaskSync password",
+    subject: "Reset your ApexAssign password",
     html,
     text,
   };
@@ -209,28 +214,31 @@ export interface WelcomeEmailData {
 }
 
 export function buildWelcomeEmail(data: WelcomeEmailData) {
+  const isDefaultBrand = data.orgName.trim().toLowerCase() === "apexassign";
+  const orgPhrase = isDefaultBrand ? "ApexAssign" : `${data.orgName} on ApexAssign`;
+
   const body = `
     <h1 style="margin:0 0 8px;font-size:24px;font-weight:700;color:#0f172a;">
-      Welcome to ${data.orgName}! 👋
+      Welcome to ${escapeHtml(data.orgName)}! 👋
     </h1>
     <p style="margin:0 0 24px;font-size:15px;color:#475569;line-height:1.6;">
-      Hi <strong style="color:#0f172a;">${data.userName}</strong>, your TaskSync account
+      Hi <strong style="color:#0f172a;">${escapeHtml(data.userName)}</strong>, your ApexAssign account
       is ready. You can now log in and start collaborating with your team.
     </p>
 
     ${ctaButton(data.loginUrl, "Go to Dashboard")}
   `;
 
-  const html  = baseLayout(`Welcome to ${data.orgName} on TaskSync`, body);
-  const text  = [
-    `Welcome to ${data.orgName} on TaskSync, ${data.userName}!`,
+  const html = baseLayout(`Welcome to ${escapeHtml(orgPhrase)}`, body);
+  const text = [
+    `Welcome to ${orgPhrase}, ${data.userName}!`,
     ``,
     `Your account is ready. Log in here:`,
     data.loginUrl,
   ].join("\n");
 
   return {
-    subject: `Welcome to ${data.orgName} on TaskSync`,
+    subject: `Welcome to ${orgPhrase}`,
     html,
     text,
   };
@@ -256,7 +264,7 @@ export function buildNewMessageEmail(data: NewMessageEmailData) {
     <p style="margin:0 0 24px;font-size:15px;color:#475569;line-height:1.6;">
       Hi <strong style="color:#0f172a;">${recipientName}</strong>,
       <strong style="color:#0f172a;">${senderName}</strong> sent you a message
-      in <strong style="color:#2563eb;">${projectName}</strong>.
+      in <strong style="color:#ea580c;">${projectName}</strong>.
     </p>
     <p style="margin:0;font-size:15px;color:#475569;">
       Sign in to ApexAssign to read the message and reply.
