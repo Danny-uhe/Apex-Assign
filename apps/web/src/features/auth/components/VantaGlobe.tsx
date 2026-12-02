@@ -13,11 +13,11 @@ interface Particle {
 }
 
 const COLOR_DOT  = '234, 88, 12';    // orange-600 in RGB
-const COLOR_LINE = '234, 88, 12';
-const BG         = '#09090b';       // zinc-950
-const PARTICLE_COUNT = 70;
-const MAX_DIST   = 160;
-const SPEED      = 0.4;
+const COLOR_LINE = '249, 115, 22';   // orange-500 in RGB
+const BG         = '#09090b';        // zinc-950
+const PARTICLE_COUNT = 80;
+const MAX_DIST   = 170;
+const SPEED      = 0.45;
 
 export default function ParticleNet() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -30,29 +30,35 @@ export default function ParticleNet() {
     if (!ctx) return;
 
     let animId: number;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
     let mouse = { x: -9999, y: -9999 };
     let particles: Particle[] = [];
 
     const resize = () => {
-      canvas.width  = window.innerWidth;
-      canvas.height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width  = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       init();
     };
 
     const init = () => {
       particles = Array.from({ length: PARTICLE_COUNT }, () => ({
-        x:  Math.random() * canvas.width,
-        y:  Math.random() * canvas.height,
+        x:  Math.random() * width,
+        y:  Math.random() * height,
         vx: (Math.random() - 0.5) * SPEED,
         vy: (Math.random() - 0.5) * SPEED,
-        r:  Math.random() * 2 + 1.5,
+        r:  Math.random() * 2 + 1.4,
       }));
     };
 
     const draw = () => {
       const isLight = document.documentElement.classList.contains('light');
       ctx.fillStyle = isLight ? '#f1f5f9' : BG;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, width, height);
 
       // Draw lines between close particles (and to mouse)
       for (let i = 0; i < particles.length; i++) {
@@ -62,10 +68,10 @@ export default function ParticleNet() {
         const mdx = mouse.x - a.x;
         const mdy = mouse.y - a.y;
         const md  = Math.sqrt(mdx * mdx + mdy * mdy);
-        if (md < MAX_DIST * 1.5) {
-          const opacity = (1 - md / (MAX_DIST * 1.5)) * 0.5;
+        if (md < MAX_DIST * 1.4) {
+          const opacity = (1 - md / (MAX_DIST * 1.4)) * 0.55;
           ctx.strokeStyle = `rgba(${COLOR_LINE}, ${opacity})`;
-          ctx.lineWidth   = 0.8;
+          ctx.lineWidth   = 0.9;
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
           ctx.lineTo(mouse.x, mouse.y);
@@ -78,9 +84,9 @@ export default function ParticleNet() {
           const dy  = b.y - a.y;
           const dist = Math.sqrt(dx * dx + dy * dy);
           if (dist < MAX_DIST) {
-            const opacity = (1 - dist / MAX_DIST) * 0.6;
+            const opacity = (1 - dist / MAX_DIST) * 0.45;
             ctx.strokeStyle = `rgba(${COLOR_LINE}, ${opacity})`;
-            ctx.lineWidth   = 0.6;
+            ctx.lineWidth   = 0.7;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
@@ -98,8 +104,8 @@ export default function ParticleNet() {
 
         // Subtle glow
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 2.5, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${COLOR_DOT}, 0.08)`;
+        ctx.arc(p.x, p.y, p.r * 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${COLOR_DOT}, 0.1)`;
         ctx.fill();
 
         // Move
@@ -107,8 +113,20 @@ export default function ParticleNet() {
         p.y += p.vy;
 
         // Bounce off edges
-        if (p.x < 0 || p.x > canvas.width)  p.vx *= -1;
-        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+        if (p.x < 0) {
+          p.x = 0;
+          p.vx *= -1;
+        } else if (p.x > width) {
+          p.x = width;
+          p.vx *= -1;
+        }
+        if (p.y < 0) {
+          p.y = 0;
+          p.vy *= -1;
+        } else if (p.y > height) {
+          p.y = height;
+          p.vy *= -1;
+        }
       });
 
       animId = requestAnimationFrame(draw);
@@ -139,7 +157,7 @@ export default function ParticleNet() {
   return (
     <canvas
       ref={canvasRef}
-      className='fixed inset-0 -z-10'
+      className='pointer-events-none fixed inset-0 z-0 h-full w-full'
       aria-hidden='true'
     />
   );

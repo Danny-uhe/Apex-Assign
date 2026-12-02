@@ -4,7 +4,7 @@ import ThemeToggle from '@/components/ui/ThemeToggle';
 
 export default function AuthLayout({ children }: AuthLayoutProps) {
   return (
-    <main className='relative flex min-h-dvh items-center justify-center bg-zinc-950 px-5 py-12 pb-[max(3rem,env(safe-area-inset-bottom))]'>
+    <main className='relative isolate flex min-h-dvh items-center justify-center px-5 py-12 pb-[max(3rem,env(safe-area-inset-bottom))]'>
       {/* Animated orange particle network background */}
       <VantaGlobe />
 
