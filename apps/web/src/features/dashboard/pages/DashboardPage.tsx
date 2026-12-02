@@ -252,7 +252,7 @@ export default function DashboardPage() {
       {viewTask && (
         <>
           <div className='fixed inset-0 z-40 bg-black/60' onClick={() => setViewTask(null)} />
-          <div className='fixed right-0 top-0 z-50 flex h-screen w-full max-w-[420px] flex-col overflow-hidden bg-zinc-900 shadow-2xl'>
+          <div className='fixed right-0 top-0 z-50 flex h-dvh w-full max-w-[420px] flex-col overflow-hidden bg-zinc-900 pb-[env(safe-area-inset-bottom)] shadow-2xl'>
             <TaskDetailPanel
               task={viewTask}
               onClose={() => setViewTask(null)}

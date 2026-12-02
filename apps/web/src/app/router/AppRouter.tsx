@@ -30,7 +30,7 @@ const NotFoundPage = lazy(() => import('@/features/shared/NotFoundPage'));
 
 function PageLoader() {
   return (
-    <div className='flex min-h-screen items-center justify-center bg-zinc-950'>
+    <div className='flex min-h-dvh items-center justify-center bg-zinc-950'>
       <Loader2 size={28} className='animate-spin text-orange-600' />
     </div>
   );
@@ -41,7 +41,7 @@ function RouteLoadError() {
   console.error('Application route failed to load:', error);
 
   return (
-    <main className='flex min-h-screen items-center justify-center bg-zinc-950 px-5 text-zinc-100'>
+    <main className='flex min-h-dvh items-center justify-center bg-zinc-950 px-5 text-zinc-100'>
       <div role='alert' className='w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 text-center shadow-xl'>
         <h1 className='text-xl font-bold'>This page couldn’t load</h1>
         <p className='mt-2 text-sm leading-6 text-zinc-400'>

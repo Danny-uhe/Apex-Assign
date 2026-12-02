@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 export default function NotFoundPage() {
   return (
-    <div className='flex min-h-screen flex-col items-center justify-center bg-zinc-950 px-6 text-center'>
+    <div className='flex min-h-dvh flex-col items-center justify-center bg-zinc-950 px-6 text-center'>
       <div className='flex h-24 w-24 items-center justify-center rounded-3xl bg-orange-500/10'>
         <span className='text-5xl font-black text-orange-500 dark:text-orange-400'>4</span>
         <span className='text-5xl font-black text-zinc-700'>0</span>

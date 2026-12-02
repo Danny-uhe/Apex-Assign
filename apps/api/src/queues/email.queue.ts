@@ -1,53 +1,18 @@
 import { Queue } from "bullmq";
-import { redisConnection, isRedisReady } from "../config/redis.js";
+import {
+  redisConnection,
+  isRedisReady,
+  hasRedisAuthFailed,
+  isRedisAuthError,
+  markRedisAuthFailed,
+} from "../config/redis.js";
+import {
+  sendEmailDirectly,
+  type EmailJobData,
+  type EmailJobName,
+} from "./email.sender.js";
 
-// ── Job type definitions ───────────────────────────────────────────────────
-
-export type EmailJobName =
-  | "send-invite"
-  | "send-password-reset"
-  | "send-welcome"
-  | "send-new-message"
-  | "send-task-reminder";
-
-export type EmailJobData =
-  | {
-      type: "send-invite";
-      to: string;
-      inviteeName: string;
-      inviterName: string;
-      orgName: string;
-      role: "admin" | "member";
-      token: string;
-    }
-  | {
-      type: "send-password-reset";
-      to: string;
-      userName: string;
-      token: string;
-    }
-  | {
-      type: "send-welcome";
-      to: string;
-      userName: string;
-      orgName: string;
-    }
-  | {
-      type: "send-new-message";
-      to: string;
-      recipientName: string;
-      senderName: string;
-      projectName: string;
-      replyUrl: string;
-    }
-  | {
-      type: "send-task-reminder";
-      to: string;
-      recipientName: string;
-      taskTitle: string;
-      dueLabel?: string;
-      tasksUrl: string;
-    };
+export type { EmailJobData, EmailJobName };
 
 // ── Queue instance ─────────────────────────────────────────────────────────
 
@@ -62,14 +27,65 @@ export const emailQueue = new Queue<EmailJobData>("email", {
 });
 
 emailQueue.on("error", (err) => {
+  if (isRedisAuthError(err)) {
+    markRedisAuthFailed(err);
+    return;
+  }
   // Suppress repetitive connection noise — redis.ts already logs it
-  if (!err.message.includes("ETIMEDOUT") && !err.message.includes("ECONNREFUSED")) {
+  if (
+    !hasRedisAuthFailed() &&
+    !err.message.includes("ETIMEDOUT") &&
+    !err.message.includes("ECONNREFUSED")
+  ) {
     console.error("[EmailQueue] Queue error:", err.message);
   }
 });
 
-// ── Helpers — guard against Redis being unavailable ────────────────────────
-// If Redis is down emails are silently skipped — the server still works.
+// ── Helpers — queue via Redis or fall back directly to SMTP ─────────────────
+
+async function deliverDirectEmail(
+  name: EmailJobName,
+  data: EmailJobData,
+  throwOnDirectFailure: boolean
+) {
+  try {
+    await sendEmailDirectly(data);
+  } catch (smtpErr) {
+    console.error(
+      `[EmailQueue] Direct SMTP delivery failed for "${name}" (${data.to}):`,
+      (smtpErr as Error).message
+    );
+    if (throwOnDirectFailure) {
+      throw smtpErr;
+    }
+  }
+}
+
+export async function dispatchEmail(
+  name: EmailJobName,
+  data: EmailJobData,
+  options: { throwOnDirectFailure?: boolean } = {}
+) {
+  const { throwOnDirectFailure = false } = options;
+
+  if (!isRedisReady()) {
+    console.warn(`[EmailQueue] Redis unavailable — sending "${name}" directly via SMTP for:`, data.to);
+    await deliverDirectEmail(name, data, throwOnDirectFailure);
+    return;
+  }
+
+  try {
+    await emailQueue.add(name, data);
+  } catch (err) {
+    const error = err as Error;
+    if (isRedisAuthError(error)) {
+      markRedisAuthFailed(error);
+    } else {
+      console.warn(`[EmailQueue] Queue add failed for "${name}" (${error.message}) — falling back to direct SMTP for:`, data.to);
+    }
+    await deliverDirectEmail(name, data, throwOnDirectFailure);
+  }
+}
 
 export async function queueInviteEmail(data: {
   to: string;
@@ -79,11 +95,11 @@ export async function queueInviteEmail(data: {
   role: "admin" | "member";
   token: string;
 }) {
-  if (!isRedisReady()) {
-    console.warn("[EmailQueue] Redis unavailable — invite email skipped for:", data.to);
-    return;
-  }
-  await emailQueue.add("send-invite", { type: "send-invite", ...data });
+  await dispatchEmail(
+    "send-invite",
+    { type: "send-invite", ...data },
+    { throwOnDirectFailure: true }
+  );
 }
 
 export async function queuePasswordResetEmail(data: {
@@ -91,11 +107,11 @@ export async function queuePasswordResetEmail(data: {
   userName: string;
   token: string;
 }) {
-  if (!isRedisReady()) {
-    console.warn("[EmailQueue] Redis unavailable — password-reset email skipped for:", data.to);
-    return;
-  }
-  await emailQueue.add("send-password-reset", { type: "send-password-reset", ...data });
+  await dispatchEmail(
+    "send-password-reset",
+    { type: "send-password-reset", ...data },
+    { throwOnDirectFailure: true }
+  );
 }
 
 export async function queueWelcomeEmail(data: {
@@ -103,11 +119,7 @@ export async function queueWelcomeEmail(data: {
   userName: string;
   orgName: string;
 }) {
-  if (!isRedisReady()) {
-    console.warn("[EmailQueue] Redis unavailable — welcome email skipped for:", data.to);
-    return;
-  }
-  await emailQueue.add("send-welcome", { type: "send-welcome", ...data });
+  await dispatchEmail("send-welcome", { type: "send-welcome", ...data });
 }
 
 export async function queueNewMessageEmail(data: {
@@ -117,17 +129,7 @@ export async function queueNewMessageEmail(data: {
   projectName: string;
   replyUrl: string;
 }) {
-  if (!isRedisReady()) {
-    console.warn(
-      "[EmailQueue] Redis unavailable — new-message email skipped for user:",
-      data.to
-    );
-    return;
-  }
-  await emailQueue.add("send-new-message", {
-    type: "send-new-message",
-    ...data,
-  });
+  await dispatchEmail("send-new-message", { type: "send-new-message", ...data });
 }
 
 export async function queueTaskReminderEmail(data: {
@@ -137,15 +139,5 @@ export async function queueTaskReminderEmail(data: {
   dueLabel?: string;
   tasksUrl: string;
 }) {
-  if (!isRedisReady()) {
-    console.warn(
-      "[EmailQueue] Redis unavailable — task-reminder email skipped for:",
-      data.to
-    );
-    return;
-  }
-  await emailQueue.add("send-task-reminder", {
-    type: "send-task-reminder",
-    ...data,
-  });
+  await dispatchEmail("send-task-reminder", { type: "send-task-reminder", ...data });
 }

@@ -43,7 +43,7 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className='flex min-h-screen'>
+    <div className='flex min-h-dvh'>
       {/* Left panel — hidden on mobile */}
       <div className='hidden flex-col justify-between border-r border-zinc-800 bg-gradient-to-b from-zinc-900 to-zinc-950 p-12 lg:flex lg:w-[45%]'>
         <div>

@@ -57,13 +57,14 @@ function SidebarContent({ onClose, onSupport }: { onClose?: () => void; onSuppor
     }`;
 
   return (
-    <div className='flex h-full flex-col bg-zinc-900'>
+    <div className='flex h-full min-h-0 flex-col bg-zinc-900'>
       {/* Logo */}
-      <div className='flex h-20 flex-shrink-0 items-center justify-between border-b border-white/5 px-5'>
+      <div className='flex h-16 shrink-0 items-center justify-between border-b border-white/5 px-5 lg:h-20'>
         <LogoPlaceholder />
         {onClose && (
           <button
             onClick={onClose}
+            aria-label='Close navigation menu'
             className='flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 lg:hidden'
           >
             <X size={18} />
@@ -72,12 +73,12 @@ function SidebarContent({ onClose, onSupport }: { onClose?: () => void; onSuppor
       </div>
 
       {/* Project Switcher */}
-      <div className='border-b border-white/5 py-3'>
+      <div className='shrink-0 border-b border-white/5 py-2.5 lg:py-3'>
         <ProjectSwitcher />
       </div>
 
       {/* Nav */}
-      <nav className='flex-1 space-y-0.5 px-3 py-5'>
+      <nav className='min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain px-3 py-3 lg:py-5'>
         {navItems.map(({ to, icon: Icon, label }) => (
           <NavLink key={to} to={to} className={linkClass} onClick={onClose}>
             <Icon size={18} />
@@ -87,7 +88,7 @@ function SidebarContent({ onClose, onSupport }: { onClose?: () => void; onSuppor
       </nav>
 
       {/* Bottom */}
-      <div className='space-y-0.5 border-t border-white/5 px-3 py-4'>
+      <div className='shrink-0 space-y-0.5 border-t border-white/5 px-3 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:py-4'>
         <NavLink to='/settings' className={linkClass} onClick={onClose}>
           <Settings size={18} />
           Settings
@@ -119,10 +120,10 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const [supportOpen, setSupportOpen] = useState(false);
 
   return (
-    <div className='flex min-h-screen bg-zinc-950 text-zinc-100'>
+    <div className='flex min-h-dvh bg-zinc-950 text-zinc-100'>
 
       {/* ── DESKTOP SIDEBAR ─── */}
-      <aside className='fixed left-0 top-0 hidden h-screen w-64 flex-col lg:flex'>
+      <aside className='fixed left-0 top-0 hidden h-dvh w-64 flex-col lg:flex'>
         <SidebarContent onSupport={() => setSupportOpen(true)} />
       </aside>
 
@@ -136,7 +137,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
       {/* ── MOBILE DRAWER ─── */}
       <aside
-        className={`fixed left-0 top-0 z-50 h-dvh w-64 overflow-y-auto transition-transform duration-300 lg:hidden ${
+        className={`fixed left-0 top-0 bottom-0 z-50 flex h-dvh max-h-dvh w-64 flex-col overflow-hidden transition-transform duration-300 lg:hidden ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -146,7 +147,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
       {/* ── MAIN ─── */}
       <div className='flex min-w-0 flex-1 flex-col lg:ml-64'>
         <AppHeader onMenuClick={() => setSidebarOpen(true)} />
-        <main className='mt-16 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-6 lg:mt-20 lg:p-8'>
+        <main className='mt-16 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 lg:mt-20 lg:p-8'>
           {children}
         </main>
       </div>

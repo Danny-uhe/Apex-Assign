@@ -11,6 +11,12 @@ import {
 import { createPersonalTaskSchema } from "../modules/personal-tasks/personal-task.validation.js";
 import { taskReviewSchema } from "../modules/tasks/task.validation.js";
 import { updateProfileSchema } from "../modules/users/users.validation.js";
+import {
+  isRedisAuthError,
+  isRedisReady,
+  hasRedisAuthFailed,
+  markRedisAuthFailed,
+} from "../config/redis.js";
 
 test("stripHtml removes XSS scripts, event handlers, and null bytes", () => {
   assert.equal(stripHtml('<script>alert("xss")</script>Hello'), "Hello");
@@ -162,4 +168,17 @@ test("errorHandler returns 422 with structured issues on ZodError", () => {
   assert.equal(statusCode, 422);
   assert.equal(responseBody.success, false);
   assert.ok(Array.isArray(responseBody.errors));
+});
+
+test("Redis auth errors are detected and permanently stop readiness", () => {
+  assert.equal(
+    isRedisAuthError(new Error("WRONGPASS invalid username-password pair or user is disabled")),
+    true
+  );
+  assert.equal(isRedisAuthError(new Error("NOAUTH Authentication required.")), true);
+  assert.equal(isRedisAuthError(new Error("ECONNREFUSED")), false);
+
+  markRedisAuthFailed(new Error("WRONGPASS invalid username-password pair or user is disabled"));
+  assert.equal(hasRedisAuthFailed(), true);
+  assert.equal(isRedisReady(), false);
 });
